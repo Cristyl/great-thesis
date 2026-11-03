@@ -1,0 +1,8 @@
+# Qwen/Qwen2.5-0.5B at a pinned revision. architecture selects the LoRA target layers;
+# batch_size is the training batch.
+name: qwen25_05b
+repo: Qwen/Qwen2.5-0.5B
+revision: 060db6499f32faf8b98477b0a26969ef7d8b9987
+architecture: llama_like
+weights: safetensors
+batch_size: 4

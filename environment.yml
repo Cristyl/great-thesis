@@ -1,0 +1,18 @@
+# Conda environment of the experiments (LLMs through GReaT).
+#
+#   conda env create -f environment.yml        # creates the env "great-thesis"
+#   conda activate great-thesis
+#
+# Versions: exactly those of requirements.lock.txt, the environment used for
+# every local experiment. torch comes from the PyTorch CUDA 12.6 index (its
+# wheels also run on newer drivers, e.g. the A100 nodes of Cineca Leonardo).
+# The SDV baselines need a second environment: environment_sdv.yml.
+name: great-thesis
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu126
+      - -r requirements.lock.txt

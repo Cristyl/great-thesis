@@ -1,0 +1,32 @@
+# Main configuration: one file from each group below is merged into cfg.
+#   python src/main.py dataset=credit_g model=tinyllama method=few_shot
+#   python src/main.py -m dataset=credit_g model=gpt2,tinyllama method=great,zero_shot
+defaults:
+  - dataset: credit_g
+  - model: distilgpt2
+  - method: great
+  - lora: uniform
+  - training: local
+  - sampling: local
+  - evaluation: default
+  - _self_
+
+# Number of seeds run, out of SEEDS in src/run.py (5 for real experiments).
+n_seeds: 5
+
+data:
+  # Shares of the whole dataset; the train set is the remaining 55%.
+  validation_fraction: 0.15
+  test_fraction: 0.15
+  holdout_fraction: 0.15
+  # Written in place of a missing categorical value.
+  missing_placeholder: "<missing>"
+
+hydra:
+  run:
+    dir: results/${dataset.name}/${model.name}/${method.name}/${now:%Y%m%d-%H%M%S}
+  sweep:
+    dir: results/multirun/${now:%Y%m%d-%H%M%S}
+    subdir: ${dataset.name}/${model.name}/${method.name}/${hydra:job.num}
+  job:
+    chdir: false

@@ -1,0 +1,10 @@
+# Sampling on the local PC.
+n_synthetic: 100             # rows to generate ("train" = as many as the training rows)
+k: 50                        # prompts per generate() call (divided by 1 + examples for few_shot)
+temperature: 0.7
+top_k: 50                    # set for every model, instead of each checkpoint's own values
+top_p: 1.0
+max_new_tokens: auto         # auto = longest training row x max_new_tokens_margin
+max_new_tokens_margin: 1.2
+timeout_seconds: 3600        # sampling time limit per seed
+fix_decoding: true           # decode without special tokens (false = be_great's original decoding)

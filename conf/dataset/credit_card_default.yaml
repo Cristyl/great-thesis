@@ -1,0 +1,9 @@
+# Dataset credit_card_default (OpenML 46919), read from CSV; the sha256 must match the file.
+# openml_id is only used by scripts/download_datasets.py.
+name: credit_card_default
+source: csv
+path: data/credit_card_default/credit_card_default.csv
+sha256: f96f2bcec354920b1835ce694660e05a47da5489487b846740566e67bc6b7890
+openml_id: 46919
+target: DefaultOnPaymentNextMonth
+task: classification

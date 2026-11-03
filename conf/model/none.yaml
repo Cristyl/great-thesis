@@ -1,0 +1,2 @@
+# No LLM: use with the SDV baselines (method=ctgan, tvae, copulagan).
+name: none

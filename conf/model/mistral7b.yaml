@@ -1,0 +1,9 @@
+# mistralai/Mistral-7B-v0.3 at a pinned revision. architecture selects the LoRA target layers;
+# batch_size is the training batch.
+name: mistral7b
+repo: mistralai/Mistral-7B-v0.3
+revision: caa1feb0e54d415e2df31207e5f4e273e33509b1
+architecture: llama_like
+weights: safetensors
+batch_size: 1
+ignore_files: ['consolidated.safetensors']

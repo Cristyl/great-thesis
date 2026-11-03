@@ -1,0 +1,17 @@
+# Conda environment of the SDV baselines (CTGAN, TVAE, CopulaGAN).
+#
+#   conda env create -f environment_sdv.yml    # creates the env "great-thesis-sdv"
+#
+# Separate from environment.yml because SDV 2.0.0 needs package versions that
+# conflict with the main one (e.g. pandas 2.3.3 instead of 3.0.6). src/Generator.py
+# runs src/sdv_baseline.py with this environment's python: tell it where it is
+# with   export SDV_PYTHON=$(conda run -n great-thesis-sdv which python)
+name: great-thesis-sdv
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - -r requirements_sdv.lock.txt

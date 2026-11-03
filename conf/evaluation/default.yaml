@@ -1,0 +1,24 @@
+# Metric settings (src/Evaluator.py).
+min_rows: 10                 # below this, only the correctness check is computed
+metric_seeds: [0, 1, 2]      # seeds of the decision trees and random forests inside the metrics
+
+ml_utility:
+  models: [logistic_regression, decision_tree, random_forest]
+  n_trees: 100
+  max_iter: 1000
+
+dcr:
+  max_rows: 1000             # synthetic rows checked at most
+  bin_width: 0.25
+
+discriminator:
+  n_repeats: 10              # forests averaged
+  test_fraction: 0.2
+  cv_folds: 5
+
+mmd:
+  max_rows: 1000             # rows per side at most
+  n_permutations: 200
+
+correctness:
+  max_listed_values: 20      # invented values listed per column

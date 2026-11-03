@@ -1,0 +1,88 @@
+# ---------- virtual environment ----------
+.venv/
+.venv-*/
+venv/
+env/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---------- model checkpoints and weights ----------
+# outputs of TrainingArguments(experiment_dir) and similar
+trainer_*/
+checkpoint-*/
+**/checkpoint-*/
+experiments/**/runs/
+outputs/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.gguf
+*.ckpt
+adapter_model*
+pytorch_model*
+
+# Hugging Face cache, in case it is ever redirected inside the project
+.cache/
+hf_cache/
+.hf_home/
+
+# ---------- data ----------
+data/
+!data/README.md
+*.csv
+*.parquet
+*.arrow
+*.zip
+*.tar.gz
+# exceptions: small result tables of the verification scripts are versioned
+!docs/**/*.csv
+!experiments/**/out/**/*.csv
+
+# ---------- third-party sources ----------
+# be_great is a separate git clone: kept out of the thesis repository, its
+# identity is pinned by the commit recorded in requirements.lock.txt
+third_party/
+
+# ---------- logs ----------
+*.log
+wandb/
+runs/
+
+# ---------- experiment outputs (Hydra run directories) ----------
+results/
+
+# ---------- system / editor ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# ---------- added 2026-11-03 ----------
+# SDV environment (local twin of environment_sdv.yml)
+.venv_sdv/
+# Slurm job logs (scripts/slurm/run_grid.sbatch)
+logs/
+# papers (copyright) and presentations: kept locally, not in the repository
+*.pdf
+*.pptx
+
+# ---------- added 2026-11-03: not part of the repository ----------
+# personal documentation and notes (the README is the only document versioned)
+docs/
+# earlier code and its verification scripts, not used by src/
+harness/
+experiments/
+# datasets archive: shared separately
+great_thesis_datasets.zip
+# deliverable result tables are versioned despite the *.csv rule above
+!deliverables/**/*.csv

@@ -1,0 +1,6 @@
+# Method ctgan: SDV CTGAN baseline (SDV defaults except epochs), run in the SDV environment.
+name: ctgan
+kind: sdv
+synthesizer: ctgan
+epochs: 200
+n_prompt_examples: 0

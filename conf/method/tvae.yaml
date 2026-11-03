@@ -1,0 +1,6 @@
+# Method tvae: SDV TVAE baseline (SDV defaults except epochs), run in the SDV environment.
+name: tvae
+kind: sdv
+synthesizer: tvae
+epochs: 200
+n_prompt_examples: 0

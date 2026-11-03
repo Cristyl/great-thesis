@@ -1,0 +1,5 @@
+# Method few_shot: No training; n_prompt_examples real training rows in front of every prompt.
+name: few_shot
+kind: great
+epochs: 0
+n_prompt_examples: 5

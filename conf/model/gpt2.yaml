@@ -1,0 +1,8 @@
+# openai-community/gpt2 at a pinned revision. architecture selects the LoRA target layers;
+# batch_size is the training batch.
+name: gpt2
+repo: openai-community/gpt2
+revision: 607a30d783dfa663caf39e06633721c8d4cfcd7e
+architecture: gpt2
+weights: safetensors
+batch_size: 8

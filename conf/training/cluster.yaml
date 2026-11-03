@@ -1,0 +1,8 @@
+# Full training on the cluster (one A100 per job, 24 h jobs).
+n_rows: null                 # the whole train set
+epochs: 20
+learning_rate: 2.0e-4
+bf16: false
+logging_steps: 50
+timeout_seconds: 72000       # 20 h, under the 24 h job limit
+gpu_memory_fraction: 0.95

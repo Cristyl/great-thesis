@@ -1,0 +1,5 @@
+# Method zero_shot: No training and no examples: control condition.
+name: zero_shot
+kind: great
+epochs: 0
+n_prompt_examples: 0

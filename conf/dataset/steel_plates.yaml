@@ -1,0 +1,9 @@
+# Dataset steel_plates (OpenML 46959), read from CSV; the sha256 must match the file.
+# openml_id is only used by scripts/download_datasets.py.
+name: steel_plates
+source: csv
+path: data/steel_plates/steel_plates.csv
+sha256: 9457cfb5ff57ec750215e371e05329c5adeba00c2ac583da4089b29a8160152a
+openml_id: 46959
+target: FaultType
+task: classification

@@ -1,0 +1,6 @@
+# Method copulagan: SDV CopulaGAN baseline (SDV defaults except epochs), run in the SDV environment.
+name: copulagan
+kind: sdv
+synthesizer: copulagan
+epochs: 200
+n_prompt_examples: 0

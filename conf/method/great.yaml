@@ -1,0 +1,5 @@
+# Method great: GReaT: LoRA fine-tuning for training.epochs, then sampling from the target.
+name: great
+kind: great
+epochs: ${training.epochs}
+n_prompt_examples: 0

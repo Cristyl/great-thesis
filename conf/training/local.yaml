@@ -1,0 +1,8 @@
+# Short training for the local 8 GB GPU.
+n_rows: 300                  # training rows kept (null = the whole train set)
+epochs: 2                    # used by method=great
+learning_rate: 2.0e-4
+bf16: false
+timeout_seconds: 3600        # training time limit per seed (null = none)
+gpu_memory_fraction: 0.85    # above it a run fails with out-of-memory instead of spilling
+logging_steps: 25

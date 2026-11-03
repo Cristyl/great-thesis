@@ -1,0 +1,10 @@
+# Sampling on the cluster: as many synthetic rows as training rows.
+n_synthetic: train
+k: 50
+temperature: 0.7
+top_k: 50
+top_p: 1.0
+max_new_tokens: auto
+max_new_tokens_margin: 1.2
+timeout_seconds: 10800       # 3 h per seed
+fix_decoding: true

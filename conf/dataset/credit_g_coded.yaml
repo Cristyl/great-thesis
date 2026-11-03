@@ -1,0 +1,23 @@
+# Dataset credit_g_coded (OpenML 46416), read from CSV; the sha256 must match the file.
+# openml_id is only used by scripts/download_datasets.py.
+name: credit_g_coded
+source: csv
+path: data/credit_g_coded/credit_g_coded.csv
+sha256: b156714c1f465b6ef1d03fdd5a3983c1cae748e9af3bd2232deb22e7d653f349
+openml_id: 46416
+target: creditability
+task: classification
+categorical_columns:
+  - account_balance                       # credit_g: checking_status
+  - payment_status_of_previous_credit     # credit_g: credit_history
+  - purpose                               # credit_g: purpose
+  - value_savings_stocks                  # credit_g: savings_status
+  - length_of_current_employment          # credit_g: employment
+  - sex_marital_status                    # credit_g: personal_status
+  - guarantors                            # credit_g: other_parties
+  - most_valuable_available_asset         # credit_g: property_magnitude
+  - concurrent_credits                    # credit_g: other_payment_plans
+  - type_of_apartment                     # credit_g: housing
+  - occupation                            # credit_g: job
+  - telephone                             # credit_g: own_telephone
+  - foreign_worker                        # credit_g: foreign_worker

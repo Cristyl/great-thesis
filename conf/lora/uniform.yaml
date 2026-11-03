@@ -1,0 +1,5 @@
+# LoRA settings, the same for every model (target layers: src/Generator.py, ATTENTION_MODULES).
+r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+bias: none

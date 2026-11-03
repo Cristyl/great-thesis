@@ -1,0 +1,9 @@
+# Dataset in_vehicle_coupon (OpenML 46937), read from CSV; the sha256 must match the file.
+# openml_id is only used by scripts/download_datasets.py.
+name: in_vehicle_coupon
+source: csv
+path: data/in_vehicle_coupon/in_vehicle_coupon.csv
+sha256: 531fcab803b649fe9a51732b173c0b90c6399c06afb70aaccdae0e79d14bd9d8
+openml_id: 46937
+target: AcceptCoupon
+task: classification

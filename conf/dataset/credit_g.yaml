@@ -1,0 +1,9 @@
+# Dataset credit_g (OpenML 31), read from CSV; the sha256 must match the file.
+# openml_id is only used by scripts/download_datasets.py.
+name: credit_g
+source: csv
+path: data/credit_g/credit_g.csv
+sha256: 9888fb06e7bf42963f4db2c8fd57666d5426c0a3692d10b51571de49518a105a
+openml_id: 31
+target: class
+task: classification

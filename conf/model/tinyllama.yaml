@@ -1,0 +1,8 @@
+# TinyLlama/TinyLlama_v1.1 at a pinned revision. architecture selects the LoRA target layers;
+# batch_size is the training batch.
+name: tinyllama
+repo: TinyLlama/TinyLlama_v1.1
+revision: ff3c701f2424c7625fdefb9dd470f45ef18b02d6
+architecture: llama_like
+weights: bin
+batch_size: 2
