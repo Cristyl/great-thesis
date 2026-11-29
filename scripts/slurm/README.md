@@ -49,10 +49,12 @@ python scripts/slurm/make_grid.py --name grid1 \
     --datasets credit_g in_vehicle_coupon steel_plates credit_card_default credit_g_coded \
     --models distilgpt2 gpt2 qwen25_05b qwen3_06b tinyllama llama32_1b gemma3_1b \
              qwen25_15b qwen3_17b mistral7b \
-    --great-epochs 20 1 --methods zero_shot few_shot --baselines ctgan tvae copulagan
-# prints e.g. "215 runs -> results/grid1/grid.txt  (sbatch --array=1-215)"
+    --great-epochs 20 1 --baselines ctgan tvae copulagan
+# --methods defaults to the 8 prompt methods: zero_shot and few_shot, each with no
+# header and with _stats, _context, _both (see conf/method/).
+# prints "515 runs -> results/grid1/grid.txt  (sbatch --array=1-515)"
 
-sbatch --account=<PROJECT> --array=1-215%8 \
+sbatch --account=<PROJECT> --array=1-515%8 \
        --export=ALL,GRID=results/grid1/grid.txt scripts/slurm/run_grid.sbatch
 ```
 

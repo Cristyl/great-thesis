@@ -1,9 +1,10 @@
 """Trains (or prompts) one LLM with GReaT and samples synthetic rows; also runs the SDV baselines.
 
 Methods (conf/method/): `great` (LoRA fine-tuning), `zero_shot` (no training),
-`few_shot` (no training, real rows in the prompt), and the SDV baselines
-`ctgan`, `tvae`, `copulagan`. be_great is used unmodified through
-CorrectedGReaT.
+`few_shot` (no training, real rows in the prompt), each also with a prompt
+header of statistics, context or both (`zero_shot_stats`, `few_shot_both`, ...),
+and the SDV baselines `ctgan`, `tvae`, `copulagan`.
+be_great is used unmodified through CorrectedGReaT.
 """
 import gc
 import json
@@ -33,6 +34,7 @@ from be_great.great_utils import _convert_text_to_tabular_data  # noqa: E402
 
 from CorrectedGReaT import CorrectedGReaT  # noqa: E402
 from DataLoader import DataSplit  # noqa: E402
+from FewShotStart import prompt_header  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -150,8 +152,15 @@ class Generator:
             self.great._update_conditional_information(self.train, self.target)
         self.great.prompt_examples = self.train
         self.great.n_prompt_examples = n_examples
+        # Statistics and/or context (task, format, metadata) in front of every prompt.
+        info = str(self.method_cfg.get("prompt_info", "none"))
+        header = prompt_header(info, data.name, data.description, self.train, self.numeric_columns,
+                               self.categorical_columns, self.target, data.task)
+        self.great.prompt_header = header
 
         self.report.update(
+            prompt_info=info, prompt_header=header or None,
+            prompt_header_tokens=len(self.great.tokenizer(header)["input_ids"]) if header else 0,
             epochs=epochs, n_prompt_examples=n_examples, train_rows=len(self.train),
             model=str(self.model_cfg.name), revision=str(self.model_cfg.revision),
             fit_seconds=round(time.monotonic() - t0, 1), fit_peak_vram_gb=_peak_vram())
@@ -250,13 +259,29 @@ class Generator:
             # GReaT models never learn to stop, so allow the longest row plus a margin.
             max_new_tokens = math.ceil(max(lengths) * float(cfg.max_new_tokens_margin))
         max_new_tokens = int(max_new_tokens)
-        # Prompts with examples are (1 + n_examples) rows long: shrink the batch accordingly.
-        k = max(1, int(cfg.k) // (1 + n_examples))
+        # Longer prompts (examples, header) take more memory: shrink the batch in proportion,
+        # counting the header as as many rows as its tokens make.
+        header_rows = self.report.get("prompt_header_tokens", 0) / (sum(lengths) / len(lengths))
+        k = max(1, int(int(cfg.k) // (1 + n_examples + header_rows)))
 
         # Prompt + generation must fit in the model's context (GPT-2: 1 024 tokens).
         config = self.great.model.config
         context = getattr(config, "max_position_embeddings", None) or getattr(config, "n_positions", None)
         self.great.max_prompt_tokens = context - max_new_tokens if context else None
+
+        # be_great catches every error of its sampling loop and returns no rows: check here
+        # that the header and the longest start fit, and say so in the report if not.
+        header = self.great.prompt_header
+        if header and self.great.max_prompt_tokens:
+            longest = max(len(self.great.tokenizer(f"{header}{self.target} is {v},")["input_ids"])
+                          for v in self.train[self.target].astype(str).unique()[:100])
+            if longest > self.great.max_prompt_tokens:
+                log.warning("Prompt context of %d tokens does not fit the %d the context leaves: "
+                            "no rows generated", longest, self.great.max_prompt_tokens)
+                self.report.update(rows_requested=n_rows, rows_returned=0, prompt_too_long=True,
+                                   prompt_tokens=longest, max_prompt_tokens=self.great.max_prompt_tokens,
+                                   max_new_tokens=max_new_tokens)
+                return pd.DataFrame(columns=self.train.columns)
 
         t0 = time.monotonic()
         synthetic, decoder = self.great.sample_corrected(
@@ -275,10 +300,18 @@ class Generator:
             decoding="fixed" if cfg.fix_decoding else "original",
             prompt_examples_mean=(round(float(np.mean(self.great.few_shot_start.examples_used)), 2)
                                   if n_examples and self.great.few_shot_start else None),
+            prompt_example=self._prompt_example(),
             examples=decoder.texts[:N_EXAMPLES], **self._discard_counts(decoder.texts))
         log.info("Sample: %d/%d rows, %d batches of %d, %.0fs%s", len(synthetic), n_rows,
                  decoder.calls, k, seconds, " (TIMED OUT)" if decoder.timed_out else "")
         return synthetic
+
+    def _prompt_example(self) -> str | None:
+        """One prompt built like those of the sampling (None for the great method), for the report."""
+        start = self.great.few_shot_start
+        if start is None:
+            return None
+        return start.header + "".join(start._example_lines()) + start._start_texts(1)[0]
 
     def _discard_counts(self, texts: list[str]) -> dict:
         """Re-apply be_great's parser and filters to count why texts were discarded."""

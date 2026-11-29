@@ -3,3 +3,4 @@ name: great
 kind: great
 epochs: ${training.epochs}
 n_prompt_examples: 0
+prompt_info: none

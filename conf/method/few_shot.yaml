@@ -3,3 +3,6 @@ name: few_shot
 kind: great
 epochs: 0
 n_prompt_examples: 5
+# Header before the examples (src/FewShotStart.py, prompt_header):
+# none | stats (column statistics) | context (task, format, metadata) | both.
+prompt_info: none

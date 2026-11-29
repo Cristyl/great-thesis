@@ -22,6 +22,9 @@ from run import generation_summary  # noqa: E402
 
 def reevaluate(folder: Path) -> None:
     cfg = OmegaConf.load(folder / ".hydra" / "config.yaml")
+    if "holdout_fraction" in cfg.data:
+        # The current DataLoader cannot rebuild the old train / validation / test / holdout split.
+        raise ValueError(f"{folder}: run made with the old four-way split, cannot be re-evaluated")
     rows = []
     for seed_dir in sorted(folder.glob("seed*")):
         seed = int(seed_dir.name.removeprefix("seed"))

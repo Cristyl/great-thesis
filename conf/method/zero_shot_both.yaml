@@ -1,0 +1,7 @@
+# Method zero_shot_both: zero_shot with a prompt header of task, format, metadata and column statistics.
+defaults:
+  - zero_shot
+  - _self_
+
+name: zero_shot_both
+prompt_info: both

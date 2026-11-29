@@ -7,3 +7,5 @@ sha256: 531fcab803b649fe9a51732b173c0b90c6399c06afb70aaccdae0e79d14bd9d8
 openml_id: 46937
 target: AcceptCoupon
 task: classification
+# One neutral sentence about the data, written into the prompt context (few_shot, zero_shot).
+description: "In-vehicle coupon recommendation survey: drivers described by their driving situation, habits and demographics, and whether they would accept a coupon offered while driving."

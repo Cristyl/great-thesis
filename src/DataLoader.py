@@ -1,4 +1,4 @@
-"""Reads one dataset from CSV and splits it into train / validation / test / holdout."""
+"""Reads one dataset from CSV and splits it into train / test (80/20 by default)."""
 import hashlib
 import json
 import logging
@@ -21,13 +21,13 @@ INDEX_COLUMN = re.compile(r"(?i)(id|index|unnamed:?\s*\d*)")
 @dataclass
 class DataSplit:
     train: pd.DataFrame       # rows the generator learns from
-    validation: pd.DataFrame  # only for tuning
-    test: pd.DataFrame        # scores the ML utility
-    holdout: pd.DataFrame     # unseen real rows: the reference of an ideal generator
+    test: pd.DataFrame        # unseen real rows: score the ML utility, reference of the other metrics
     target: str               # always the last column
     task: str                 # "classification" or "regression"
     numeric_columns: list[str]
     categorical_columns: list[str]
+    name: str = ""            # dataset name and description, for the prompt context
+    description: str = ""
 
 
 class DataLoader:
@@ -49,14 +49,13 @@ class DataLoader:
         numeric = [c for c in df.columns if c in numeric]
         categorical = [c for c in df.columns if c in categorical]
         parts = self._split(df)
-        train, validation, test, holdout = self._fill_missing(parts, numeric, categorical)
+        train, test = self._fill_missing(parts, numeric, categorical)
         train = self._sample_train(train)
-        log.info("Dataset %s: train %d, validation %d, test %d, holdout %d rows; "
-                 "%d numeric, %d categorical columns",
-                 self.dataset.name, len(train), len(validation), len(test), len(holdout),
-                 len(numeric), len(categorical))
-        return DataSplit(train, validation, test, holdout, target, self.dataset.task,
-                         numeric, categorical)
+        log.info("Dataset %s: train %d, test %d rows; %d numeric, %d categorical columns",
+                 self.dataset.name, len(train), len(test), len(numeric), len(categorical))
+        return DataSplit(train, test, target, self.dataset.task, numeric, categorical,
+                         name=str(self.dataset.name),
+                         description=str(self.dataset.get("description", None) or ""))
 
     def _read(self) -> pd.DataFrame:
         path = ROOT / self.dataset.path
@@ -114,36 +113,28 @@ class DataLoader:
         return df
 
     def _split(self, df: pd.DataFrame):
-        """Stratified split; the fractions are shares of the whole dataset."""
-        seed = self.seed
-        val_f = float(self.data.validation_fraction)
-        test_f, holdout_f = float(self.data.test_fraction), float(self.data.holdout_fraction)
+        """Stratified train / test split; test_fraction is a share of the whole dataset."""
         target = self.dataset.target
         classification = self.dataset.task == "classification"
-        train, rest = train_test_split(df, test_size=test_f + holdout_f, random_state=seed,
+        train, test = train_test_split(df, test_size=float(self.data.test_fraction),
+                                       random_state=self.seed,
                                        stratify=df[target] if classification else None)
-        test, holdout = train_test_split(rest, test_size=holdout_f / (test_f + holdout_f), random_state=seed,
-                                         stratify=rest[target] if classification else None)
-        # Validation last, out of the train set: test and holdout do not depend on it.
-        train, validation = train_test_split(train, test_size=val_f / (1 - test_f - holdout_f),
-                                             random_state=seed,
-                                             stratify=train[target] if classification else None)
         # A non-default index would become a column of GReaT's training text.
-        return [part.reset_index(drop=True) for part in (train, validation, test, holdout)]
+        return [part.reset_index(drop=True) for part in (train, test)]
 
     def _fill_missing(self, parts, numeric, categorical):
-        # Medians from the train set only, to avoid leakage.
-        medians = parts[0][numeric].median()
+        """Missing categorical values become a category of their own; missing numbers stay NaN."""
         placeholder = str(self.data.missing_placeholder)
         filled = []
-        for name, part in zip(("train", "validation", "test", "holdout"), parts):
-            n_missing = int(part.isna().sum().sum())
+        for name, part in zip(("train", "test"), parts):
             part = part.copy()
-            part[numeric] = part[numeric].fillna(medians)
+            n_cat = int(part[categorical].isna().sum().sum())
+            n_num = int(part[numeric].isna().sum().sum())
             part[categorical] = part[categorical].fillna(placeholder)
             filled.append(part)
-            if n_missing:
-                log.info("Filled %d missing values in %s (%d rows)", n_missing, name, len(part))
+            if n_cat or n_num:
+                log.info("Missing values in %s (%d rows): %d categorical -> %r, %d numeric kept as NaN",
+                         name, len(part), n_cat, placeholder, n_num)
         return filled
 
     def _sample_train(self, train: pd.DataFrame) -> pd.DataFrame:

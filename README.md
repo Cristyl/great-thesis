@@ -13,8 +13,8 @@ generators (CTGAN, TVAE, CopulaGAN) on the same data splits and metrics.
 | Path | What |
 |---|---|
 | `src/main.py`, `src/run.py` | entry point (Hydra) and the steps of one run, repeated for 5 seeds |
-| `src/DataLoader.py` | CSV -> train / validation / test / holdout, split per seed |
-| `src/Generator.py` | training and sampling: methods `great`, `zero_shot`, `few_shot`, SDV baselines |
+| `src/DataLoader.py` | CSV -> train / test (80/20), split per seed |
+| `src/Generator.py` | training and sampling: methods `great`, `zero_shot`, `few_shot` (each prompt method also with a header of column statistics, dataset context or both), SDV baselines |
 | `src/CorrectedGReaT.py`, `src/FewShotStart.py` | subclass of GReaT with the corrections (be_great itself is not modified) |
 | `src/sdv_baseline.py` | CTGAN / TVAE / CopulaGAN, run in the SDV environment |
 | `src/Evaluator.py` | ML utility, DCR, discriminator, MMD, correctness of categorical values |

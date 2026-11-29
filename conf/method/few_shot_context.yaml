@@ -1,0 +1,7 @@
+# Method few_shot_context: few_shot with a prompt header of task, row format and dataset metadata.
+defaults:
+  - few_shot
+  - _self_
+
+name: few_shot_context
+prompt_info: context

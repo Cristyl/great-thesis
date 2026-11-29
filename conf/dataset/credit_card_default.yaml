@@ -7,3 +7,5 @@ sha256: f96f2bcec354920b1835ce694660e05a47da5489487b846740566e67bc6b7890
 openml_id: 46919
 target: DefaultOnPaymentNextMonth
 task: classification
+# One neutral sentence about the data, written into the prompt context (few_shot, zero_shot).
+description: "Default of credit card clients in Taiwan: clients described by credit limit, demographics, past payment status, bill and payment amounts, and whether they defaulted the following month."

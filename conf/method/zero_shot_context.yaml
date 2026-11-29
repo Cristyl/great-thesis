@@ -1,0 +1,7 @@
+# Method zero_shot_context: zero_shot with a prompt header of task, row format and dataset metadata.
+defaults:
+  - zero_shot
+  - _self_
+
+name: zero_shot_context
+prompt_info: context

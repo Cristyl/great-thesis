@@ -7,3 +7,5 @@ sha256: 9888fb06e7bf42963f4db2c8fd57666d5426c0a3692d10b51571de49518a105a
 openml_id: 31
 target: class
 task: classification
+# One neutral sentence about the data, written into the prompt context (few_shot, zero_shot).
+description: "German credit data (Statlog): people who took a bank credit, described by personal and financial attributes and classified as good or bad credit risks."

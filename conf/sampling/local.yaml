@@ -6,5 +6,5 @@ top_k: 50                    # set for every model, instead of each checkpoint's
 top_p: 1.0
 max_new_tokens: auto         # auto = longest training row x max_new_tokens_margin
 max_new_tokens_margin: 1.2
-timeout_seconds: 3600        # sampling time limit per seed
+timeout_seconds: 7200        # sampling time limit per seed, 2 h
 fix_decoding: true           # decode without special tokens (false = be_great's original decoding)

@@ -1,0 +1,7 @@
+# Method few_shot_both: few_shot with a prompt header of task, format, metadata and column statistics.
+defaults:
+  - few_shot
+  - _self_
+
+name: few_shot_both
+prompt_info: both

@@ -1,12 +1,13 @@
 """Scores synthetic rows against the real data of the same seed.
 
-Five measures; 1-4 are also computed on as many real holdout rows, the
-reference of an ideal generator:
+Five measures, each with a reference from real data:
   1. ML utility     logistic regression, decision tree, random forest trained
                     on the rows, scored on the real test rows
+                    (reference: the same models trained on the training rows)
   2. DCR            distance of each row to its closest training row (+ histogram)
   3. discriminator  random forest telling training rows from the rows
   4. MMD            distance between the two distributions, all columns together
+                    (2-4, reference: as many real test rows, never seen by the generator)
   5. correctness    categorical values never seen in the training rows
 """
 import logging
@@ -61,23 +62,24 @@ class Evaluator:
             log.info("Evaluate: %s", results["note"])
             return results
 
-        # Reference: as many holdout rows as synthetic rows (all of them if fewer).
-        holdout = self.data.holdout.sample(n=min(n, len(self.data.holdout)), random_state=self.seed)
-        holdout = self.enc.clean(holdout.reset_index(drop=True))
-        results["holdout_rows"] = len(holdout)
+        # Reference of DCR, discriminator and MMD: as many test rows as synthetic rows
+        # (all of them if fewer).
+        reference = self.data.test.sample(n=min(n, len(self.data.test)), random_state=self.seed)
+        reference = self.enc.clean(reference.reset_index(drop=True))
+        results["reference_rows"] = len(reference)
         train = self.enc.clean(self.data.train)
 
-        results["ml_utility"] = self._ml_utility(synthetic, holdout, train)
-        results["dcr"] = self._dcr(synthetic, holdout, train)
+        results["ml_utility"] = self._ml_utility(synthetic, train)
+        results["dcr"] = self._dcr(synthetic, reference, train)
         results["discriminator"] = {name: self._discriminator(train, rows)
-                                    for name, rows in (("synthetic", synthetic), ("holdout", holdout))}
+                                    for name, rows in (("synthetic", synthetic), ("test", reference))}
         results["mmd"] = {name: self._mmd(train, rows)
-                          for name, rows in (("synthetic", synthetic), ("holdout", holdout))}
-        log.info("Evaluate: discriminator %.3f (holdout %.3f), MMD² %.4f (holdout %.4f), "
+                          for name, rows in (("synthetic", synthetic), ("test", reference))}
+        log.info("Evaluate: discriminator %.3f (test %.3f), MMD² %.4f (test %.4f), "
                  "invalid categorical values %.1f%%",
                  results["discriminator"]["synthetic"]["accuracy"],
-                 results["discriminator"]["holdout"]["accuracy"],
-                 results["mmd"]["synthetic"]["mmd2"], results["mmd"]["holdout"]["mmd2"],
+                 results["discriminator"]["test"]["accuracy"],
+                 results["mmd"]["synthetic"]["mmd2"], results["mmd"]["test"]["mmd2"],
                  100 * results["correctness"]["invalid_share"])
         return results
 
@@ -89,18 +91,18 @@ class Evaluator:
             row["invalid_categorical_share"] = results["correctness"]["invalid_share"]
         if "ml_utility" in results:
             for model, scores in results["ml_utility"]["models"].items():
-                for source in ("synthetic", "holdout", "train"):
+                for source in ("synthetic", "train"):
                     value = (scores.get(source) or {}).get(results["ml_utility"]["main_score"])
                     row[f"ml_{model}_{source}"] = value
-            for source in ("synthetic", "holdout"):
+            for source in ("synthetic", "test"):
                 row[f"dcr_mean_{source}"] = results["dcr"][source]["mean"]
                 row[f"discriminator_{source}"] = results["discriminator"][source]["accuracy"]
                 row[f"mmd2_{source}"] = results["mmd"][source]["mmd2"]
             row["dcr_exact_copies"] = results["dcr"]["synthetic"]["exact_copies"]
         return row
 
-    def _ml_utility(self, synthetic, holdout, train) -> dict:
-        """Train each model on synthetic / holdout / train rows and score it on the test rows.
+    def _ml_utility(self, synthetic, train) -> dict:
+        """Train each model on the synthetic and on the training rows; score it on the test rows.
 
         Classification: accuracy and F1 macro (main score); regression: R² and RMSE.
         """
@@ -111,7 +113,7 @@ class Evaluator:
         models = {}
         for model in self.cfg.ml_utility.models:
             models[model] = {}
-            for source, rows in (("synthetic", synthetic), ("holdout", holdout), ("train", train)):
+            for source, rows in (("synthetic", synthetic), ("train", train)):
                 X, y = self._xy(rows)
                 if classification and len(set(y)) < 2:
                     # One class only (collapsed generator): any model predicts that class.
@@ -161,24 +163,24 @@ class Evaluator:
             return cls(n_estimators=int(cfg.n_trees), random_state=seed, n_jobs=-1)
         raise ValueError(f"unknown model {name!r}")
 
-    def _dcr(self, synthetic, holdout, train) -> dict:
-        """Distance of each row to its closest training row, synthetic vs holdout.
+    def _dcr(self, synthetic, reference, train) -> dict:
+        """Distance of each row to its closest training row, synthetic vs real test rows.
 
         L1 on the numeric columns scaled to [0, 1] plus the number of differing
-        categorical columns; 0 = exact copy. Read against the holdout.
+        categorical columns; 0 = exact copy. Read against the test rows.
         """
         max_rows = int(self.cfg.dcr.max_rows)
         if len(synthetic) > max_rows:
             synthetic = synthetic.sample(n=max_rows, random_state=self.seed)
         values = {"synthetic": self._distances(synthetic, train),
-                  "holdout": self._distances(holdout, train)}
+                  "test": self._distances(reference, train)}
         out = {}
         for name, v in values.items():
             out[name] = {"mean": float(v.mean()), "median": float(np.median(v)), "min": float(v.min()),
                          "exact_copies": int((v == 0).sum()), "copy_share": float((v == 0).mean()),
                          "rows": len(v)}
-        out["ks_statistic"] = float(ks_2samp(values["synthetic"], values["holdout"]).statistic)
-        out["wasserstein"] = float(wasserstein_distance(values["synthetic"], values["holdout"]))
+        out["ks_statistic"] = float(ks_2samp(values["synthetic"], values["test"]).statistic)
+        out["wasserstein"] = float(wasserstein_distance(values["synthetic"], values["test"]))
         out["plot"] = self._dcr_plot(values)
         # Per-row distances, for the comparison figure of scripts/summarize_results.py.
         pd.concat([pd.DataFrame({"source": name, "dcr": v}) for name, v in values.items()]) \
@@ -186,23 +188,36 @@ class Evaluator:
         return out
 
     def _distances(self, rows, train) -> np.ndarray:
-        """Distance to the closest training row, computed in blocks of 64 rows."""
+        """Distance to the closest training row, computed in blocks of 64 rows.
+
+        A missing number against a present one counts 1 (the largest scaled
+        difference), two missing numbers count 0.
+        """
         rn, rc = self.enc.scaled(train), train[self.enc.cat].to_numpy(str)
         sn, sc = self.enc.scaled(rows), rows[self.enc.cat].to_numpy(str)
         minima = np.empty(len(rows))
         for i in range(0, len(rows), 64):
-            d = np.nansum(np.abs(sn[i:i + 64, None, :] - rn[None, :, :]), axis=2)
+            diff = np.abs(sn[i:i + 64, None, :] - rn[None, :, :])
+            one_missing = np.isnan(sn[i:i + 64, None, :]) != np.isnan(rn[None, :, :])
+            d = np.where(one_missing, 1.0, np.nan_to_num(diff)).sum(axis=2)
             d = d + (sc[i:i + 64, None, :] != rc[None, :, :]).sum(axis=2)
             minima[i:i + 64] = d.min(axis=1)
         return minima
 
     def _dcr_plot(self, values) -> str:
-        """Histograms of the holdout and synthetic distances, side by side."""
-        width = float(self.cfg.dcr.bin_width)
-        top = max(v.max() for v in values.values())
+        """Histograms of the test and synthetic distances, side by side.
+
+        The axis stops at the largest 99th percentile of the two sides: absurd
+        generated numbers (e.g. 1e16) would otherwise ask for billions of bins.
+        Larger distances are counted in the last bar; at most 100 bars, wider
+        than bin_width when needed.
+        """
+        top = max(np.quantile(v, 0.99) for v in values.values())
+        width = max(float(self.cfg.dcr.bin_width), top / 100)
+        values = {name: np.minimum(v, top) for name, v in values.items()}
         bins = np.arange(0, top + 2 * width, width)
         fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True, sharex=True)
-        styles = (("holdout", "Real data (holdout): benchmark", "#8a8a85"),
+        styles = (("test", "Real data (test): benchmark", "#8a8a85"),
                   ("synthetic", "Synthetic", "#2a78d6"))
         for ax, (name, title, color) in zip(axes, styles):
             v = values[name]
@@ -271,7 +286,7 @@ class Evaluator:
         """Categorical values not in the training rows (and whether other real rows have them);
         numeric values outside the training range."""
         d = self.data
-        real_elsewhere = pd.concat([d.validation, d.test, d.holdout])
+        real_elsewhere = d.test
         n_max = int(self.cfg.correctness.max_listed_values)
         columns, invalid_cells, any_invalid = {}, 0, pd.Series(False, index=synthetic.index)
         for c in d.categorical_columns:

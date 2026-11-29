@@ -3,7 +3,11 @@
 Writes in the folder: results_table.md / .csv (mean ± std over the seeds),
 results_excel.tsv (tab-separated, decimal comma, for Excel) and one
 dcr_<dataset>.png per dataset (one panel per model and method, seeds pooled,
-holdout as benchmark).
+real test rows as benchmark).
+
+Runs made before the 80/20 split used holdout rows as the reference: their
+discriminator, MMD and DCR references are shown in the "test" columns, and
+their ML utility trained on the holdout is not shown.
 
     python scripts/summarize_results.py results/multirun/dryrun_1seed
 """
@@ -24,19 +28,17 @@ COLUMNS = {
     "ml_logistic_regression_synthetic": "ML LR",
     "ml_decision_tree_synthetic": "ML DT",
     "ml_random_forest_synthetic": "ML RF",
-    # The same models trained on real data: the training rows, or the holdout rows.
+    # The same models trained on the real training rows.
     "ml_logistic_regression_train": "ML LR train",
     "ml_decision_tree_train": "ML DT train",
     "ml_random_forest_train": "ML RF train",
-    "ml_logistic_regression_holdout": "ML LR holdout",
-    "ml_decision_tree_holdout": "ML DT holdout",
-    "ml_random_forest_holdout": "ML RF holdout",
+    # References from real test rows the generator never saw.
     "discriminator_synthetic": "discr.",
-    "discriminator_holdout": "discr. holdout",
+    "discriminator_test": "discr. test",
     "mmd2_synthetic": "MMD²",
-    "mmd2_holdout": "MMD² holdout",
+    "mmd2_test": "MMD² test",
     "dcr_mean_synthetic": "DCR",
-    "dcr_mean_holdout": "DCR holdout",
+    "dcr_mean_test": "DCR test",
     "dcr_exact_copies": "copies",
     "invalid_categorical_share": "invalid cat.",
     "epochs_done": "epochs done",
@@ -60,6 +62,9 @@ def main(root: Path) -> None:
     rows, numbers, dcr = [], [], {}
     for folder, dataset, model, label, report in runs(root):
         table = pd.read_csv(folder / "summary.csv", index_col=0)
+        # Runs before the 80/20 split: holdout reference -> test columns.
+        table = table.rename(columns={f"{m}_holdout": f"{m}_test"
+                                      for m in ("discriminator", "mmd2", "dcr_mean")})
         # Older runs have no epochs_done: they always did all their epochs.
         if "epochs_done" not in table.columns:
             table["epochs_done"] = report.get("epochs")
@@ -86,7 +91,8 @@ def main(root: Path) -> None:
         parts = [pd.read_csv(f) for f in folder.glob("seed*/dcr_distances.csv")]
         if parts:
             d = pd.concat(parts)
-            dcr.setdefault(dataset, {"holdout": d[d.source == "holdout"].dcr.to_numpy(), "panels": {}})
+            reference = d[d.source.isin(["test", "holdout"])].dcr.to_numpy()
+            dcr.setdefault(dataset, {"reference": reference, "panels": {}})
             dcr[dataset]["panels"][f"{model} · {label}"] = d[d.source == "synthetic"].dcr.to_numpy()
 
     out = pd.DataFrame(rows).sort_values(["dataset", "model", "method"])
@@ -111,8 +117,8 @@ def _markdown(df: pd.DataFrame) -> str:
 
 
 def _dcr_figure(root: Path, dataset: str, d: dict) -> Path:
-    """Holdout benchmark first, then one panel per (model, method); same bins and axes."""
-    panels = {"Real data (holdout): benchmark": d["holdout"], **d["panels"]}
+    """Real-data benchmark first, then one panel per (model, method); same bins and axes."""
+    panels = {"Real data (test): benchmark": d["reference"], **d["panels"]}
     # Axis up to the 99.5th percentile; the rows beyond it go into the last bar.
     top = float(np.quantile(np.concatenate([v for v in panels.values() if len(v)]), 0.995))
     bins = np.arange(0, top + 0.5, 0.25)

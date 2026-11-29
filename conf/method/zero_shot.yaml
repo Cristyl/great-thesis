@@ -1,5 +1,8 @@
-# Method zero_shot: No training and no examples: control condition.
+# Method zero_shot: No training and no example rows: control condition.
 name: zero_shot
 kind: great
 epochs: 0
 n_prompt_examples: 0
+# Header of the prompt (src/FewShotStart.py, prompt_header):
+# none | stats (column statistics) | context (task, format, metadata) | both.
+prompt_info: none

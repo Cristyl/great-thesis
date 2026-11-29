@@ -21,3 +21,5 @@ categorical_columns:
   - occupation                            # credit_g: job
   - telephone                             # credit_g: own_telephone
   - foreign_worker                        # credit_g: foreign_worker
+# One neutral sentence about the data, written into the prompt context (few_shot, zero_shot).
+description: "German credit data (Statlog): people who took a bank credit, described by personal and financial attributes and classified as good or bad credit risks."

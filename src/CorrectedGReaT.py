@@ -1,6 +1,7 @@
 """GReaT subclass with the corrections the experiments need; be_great's files are not modified.
 
-- few-shot prompts: _get_start_sampler wraps be_great's start sampler in FewShotStart;
+- prompt methods: _get_start_sampler wraps be_great's start sampler in FewShotStart,
+  which adds the context header and the example rows;
 - decoding without special tokens (BOS of Llama/Gemma/TinyLlama), and a time
   limit on the sampling loop: be_great's _convert_tokens_to_text is swapped
   for _Decoder during sample_corrected();
@@ -27,16 +28,22 @@ class SamplingTimeout(RuntimeError):
 class CorrectedGReaT(GReaT):
     # Set by the Generator after fit().
     prompt_examples = None       # training rows the few-shot examples are drawn from
-    n_prompt_examples = 0        # 0 = be_great's own start sampler
+    n_prompt_examples = 0        # example rows per prompt
+    prompt_header = ""           # context header ("" = none)
     max_prompt_tokens = None     # context length minus the room for the generation
-    few_shot_start = None        # last FewShotStart, to read how many examples it used
+    few_shot_start = None        # last FewShotStart, to read what each prompt contained
+
+    @property
+    def uses_prompt(self) -> bool:
+        """False = be_great's own start sampler, as in the great method."""
+        return self.n_prompt_examples > 0 or bool(self.prompt_header)
 
     def _get_start_sampler(self, start_col, start_col_dist):
         start = super()._get_start_sampler(start_col, start_col_dist)
-        if self.n_prompt_examples == 0:
+        if not self.uses_prompt:
             return start
         self.few_shot_start = FewShotStart(start, self.prompt_examples, self.n_prompt_examples,
-                                           self.max_prompt_tokens)
+                                           self.max_prompt_tokens, self.prompt_header)
         return self.few_shot_start
 
     def fit_with_time_limit(self, timeout_seconds: float | None, **fit_kwargs):
@@ -63,8 +70,8 @@ class CorrectedGReaT(GReaT):
     def sample_corrected(self, n_samples: int, k: int, max_new_tokens: int, temperature: float,
                          top_k: int, top_p: float, timeout_seconds: float, fix_decoding: bool):
         """be_great's sample() with the corrections; returns the rows and the _Decoder record."""
-        if not fix_decoding and self.n_prompt_examples > 0:
-            raise ValueError("fix_decoding=false is only defined without prompt examples")
+        if not fix_decoding and self.uses_prompt:
+            raise ValueError("fix_decoding=false is only defined without prompt context or examples")
         decoder = _Decoder(fix_decoding, self, timeout_seconds)
         with _replace_decoding(decoder), _generation_settings(self.model, max_new_tokens, top_k,
                                                               top_p, timeout_seconds):
@@ -101,7 +108,6 @@ class _Decoder:
     def __init__(self, fix_decoding: bool, great: "CorrectedGReaT", timeout_seconds: float):
         self.fix_decoding = fix_decoding
         self.great = great
-        self.n_examples = great.n_prompt_examples
         self.deadline = time.monotonic() + float(timeout_seconds)
         self.texts = []
         self.calls = 0         # = generate() batches
@@ -117,10 +123,10 @@ class _Decoder:
             texts = ORIGINAL_DECODE(tokens, tokenizer)
         else:
             texts = [tokenizer.decode(t, skip_special_tokens=True).replace("\r", "") for t in tokens]
-            if self.n_examples:
-                # Skip the example lines of each prompt; keep only the generated row.
-                used = self.great.few_shot_start.examples_used[-len(texts):]
-                texts = [(t.split("\n") + [""])[n] for t, n in zip(texts, used)]
+            if self.great.uses_prompt:
+                # Skip the header and example lines of each prompt; keep only the generated row.
+                before = self.great.few_shot_start.lines_before[-len(texts):]
+                texts = [(t.split("\n") + [""])[n] for t, n in zip(texts, before)]
             else:
                 texts = [t.replace("\n", " ") for t in texts]
         self.texts.extend(texts)

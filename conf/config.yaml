@@ -15,10 +15,8 @@ defaults:
 n_seeds: 5
 
 data:
-  # Shares of the whole dataset; the train set is the remaining 55%.
-  validation_fraction: 0.15
-  test_fraction: 0.15
-  holdout_fraction: 0.15
+  # Share of the whole dataset kept as test; the train set is the remaining 80%.
+  test_fraction: 0.2
   # Written in place of a missing categorical value.
   missing_placeholder: "<missing>"
 

@@ -40,7 +40,8 @@ if __name__ == "__main__":
     p.add_argument("--datasets", nargs="+", required=True)
     p.add_argument("--models", nargs="*", default=[])
     p.add_argument("--great-epochs", nargs="*", type=int, default=[20])
-    p.add_argument("--methods", nargs="*", default=["zero_shot", "few_shot"])
+    p.add_argument("--methods", nargs="*", default=[
+        f"{base}{info}" for base in ("zero_shot", "few_shot") for info in ("", "_stats", "_context", "_both")])
     p.add_argument("--baselines", nargs="*", default=["ctgan", "tvae", "copulagan"])
     p.add_argument("--n-seeds", type=int, default=5)
     main(p.parse_args())

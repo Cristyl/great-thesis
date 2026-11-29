@@ -1,0 +1,7 @@
+# Method zero_shot_stats: zero_shot with a prompt header of column statistics (min, max, mean, median; categorical values).
+defaults:
+  - zero_shot
+  - _self_
+
+name: zero_shot_stats
+prompt_info: stats
