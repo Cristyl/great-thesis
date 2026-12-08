@@ -170,12 +170,20 @@ class Generator:
     def _download(self) -> str:
         """Local folder of the checkpoint at the pinned revision (downloaded if needed)."""
         from huggingface_hub import snapshot_download
-        path = snapshot_download(
-            repo_id=str(self.model_cfg.repo),
-            revision=str(self.model_cfg.revision),
-            allow_patterns=FILES_BY_FORMAT[str(self.model_cfg.weights)],
-            ignore_patterns=list(self.model_cfg.get("ignore_files", None) or []) or None,
-        )
+        from huggingface_hub.errors import LocalEntryNotFoundError, OfflineModeIsEnabled
+        try:
+            path = snapshot_download(
+                repo_id=str(self.model_cfg.repo),
+                revision=str(self.model_cfg.revision),
+                allow_patterns=FILES_BY_FORMAT[str(self.model_cfg.weights)],
+                ignore_patterns=list(self.model_cfg.get("ignore_files", None) or []) or None,
+            )
+        except (LocalEntryNotFoundError, OfflineModeIsEnabled) as e:
+            # Offline compute node and the checkpoint is not in the cache.
+            raise RuntimeError(
+                f"{self.model_cfg.repo} @ {str(self.model_cfg.revision)[:10]} is not in the Hugging Face "
+                f"cache {os.environ.get('HF_HOME', '~/.cache/huggingface')}: run "
+                f"scripts/slurm/prefetch.py on the login node with the same HF_HOME") from e
         log.info("Checkpoint %s @ %s -> %s", self.model_cfg.repo, str(self.model_cfg.revision)[:10], path)
         return path
 

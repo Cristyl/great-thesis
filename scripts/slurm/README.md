@@ -22,13 +22,21 @@ conda env create -f environment.yml        # -> great-thesis
 conda env create -f environment_sdv.yml    # -> great-thesis-sdv
 conda activate great-thesis
 
-# be_great at the pinned commit + model weights (compute nodes are offline)
-export HF_HOME=$WORK/hf_home               # the jobs read the same folder
-export HF_TOKEN=hf_...                     # licence accepted for Llama 3.2 and Gemma 3
+# Everything the offline compute nodes need: be_great at the pinned commit and
+# the weights of the ten models (about 33 GB, of which 14.5 GB Mistral-7B) into
+# $HF_HOME, which defaults to $WORK/hf_home like run_grid.sbatch.
+export HF_TOKEN=hf_...                     # an account that accepted the Llama 3.2 and Gemma 3 licences
 python scripts/slurm/prefetch.py
 
 mkdir -p logs
 ```
+
+`prefetch.py` ends with an **offline check** (network switched off, as on a
+compute node): every model, dataset, be_great and the SDV environment must be
+`[ok]`; it then prints the `sbatch` command with the right `CONDA_ROOT` and
+`HF_HOME`. Run the check alone with `python scripts/slurm/prefetch.py --check`.
+A job that does not find a model in the cache stops with a message pointing
+here. If a download is interrupted, run the script again: it resumes.
 
 `scripts/download_datasets.py` rebuilds `data/` from OpenML instead of the
 zip (needs internet; the SHA-256 in `conf/dataset/*.yaml` must match).
